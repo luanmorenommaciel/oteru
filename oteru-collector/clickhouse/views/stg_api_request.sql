@@ -14,7 +14,7 @@
 CREATE OR REPLACE VIEW otel.stg_api_request AS
 SELECT
     Timestamp                                                                AS event_ts,
-    Timestamp                                                                AS observed_ts,
+    ObservedTimestamp                                                        AS observed_ts,
     LogAttributes['request_id']                                              AS request_id,
     LogAttributes['session.id']                                              AS session_id,
     LogAttributes['model']                                                   AS model_raw,
