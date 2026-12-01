@@ -34,6 +34,3 @@ models:
 seeds:
   oteru_dbt:
     +quote_columns: false
-    
-on-run-end:
-  - "{{ log_run_audit() }}"
