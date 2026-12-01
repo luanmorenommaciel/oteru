@@ -40,4 +40,7 @@ SELECT
     if(LogAttributes['request_id'] = '', 1, 0)                              AS has_empty_request_id
 FROM otel.otel_logs
 WHERE Body = 'claude_code.api_request'
-  AND ResourceAttributes['oteru.traffic'] != 'synthetic';
+  AND ResourceAttributes['oteru.traffic'] != 'synthetic'
+  AND LogAttributes['cost_usd'] != ''
+  AND LogAttributes['input_tokens'] != ''
+  AND LogAttributes['output_tokens'] != '';
