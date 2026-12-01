@@ -266,4 +266,3 @@ jobs:
             python -m pytest -q benchmarks/ingestor/tests
           [[ ! -d tools/pr_issue_validator/tests ]] || \
             python -m pytest -q tools/pr_issue_validator/tests
->>>>>>> origin/main
