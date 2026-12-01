@@ -5,11 +5,19 @@ Guidance for Claude Code (claude.ai/code) when working in this directory of the
 
 ## Overview
 
-`oteru-collector` runs a single OpenTelemetry Collector (contrib distribution)
-via Docker Compose. It receives OTLP telemetry on **gRPC `:4317`** and **HTTP
-`:4318`**, prints it to stdout via the `debug` exporter, and persists it to
+`oteru-collector` runs a custom OpenTelemetry Collector (OCB distro, otelcol
+v0.155.0) via Docker Compose. The image is `oteru-collector:0.155.0`, built
+locally from `Dockerfile` + `builder-config.yaml` — not pulled from a registry.
+The Dockerfile builder is Go 1.26.10 (`GOTOOLCHAIN=go1.26.10`, image by
+digest). Contrib and unstable core stay on v0.155.0; stable core
+(confmap, pdata, component, …) on v1.61.0. Duto's HMACSHA256 OTTL
+converter exposes `HMACSHA256(value)` (key read in the factory); the
+OCB replace points at `../hmacconverter` (relative to `_build/`) and is not edited here.
+It receives OTLP telemetry on **gRPC `:4317`** and **HTTP `:4318`**, prints it
+to stdout via the `debug` exporter, and persists it to
 `telemetry/telemetry.json` via the `file` exporter. No application code, no
 backend, no database — it is the **receiving** end of the Oteru pipeline.
+`OTERU_PII_HMAC_KEY` is runtime-only (compose env from `.env`).
 
 The companion subproject `oteru-emitter/` (sibling directory) forges OTLP traffic and
 sends it here; Claude Code CLI can also emit directly over HTTP.
@@ -28,7 +36,9 @@ Four compose overrides stack on top of the base file — from the monorepo root,
 `make up-clickstack` (forward to an external ClickStack), `make up-clickhouse`
 (bundled ClickHouse), `make up-hyperdx` (bundled ClickHouse **plus** the local
 HyperDX UI on `:8080`), `make up-clickstack-local` (forward to a **local**
-ClickStack all-in-one; see `docs/clickstack.md`).
+ClickStack all-in-one; see `docs/clickstack.md`). `make up-archive` stacks a fifth
+(`docker-compose.archive.yml`) on top of the ClickHouse one: hot ClickHouse
+plus a cold, Object-Locked S3 archive — see the README, "Dual retention".
 
 ## Architecture notes
 
