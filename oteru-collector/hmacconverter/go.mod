@@ -2,6 +2,8 @@ module github.com/luanmorenommaciel/oteru/oteru-collector/hmacconverter
 
 go 1.26.0
 
+toolchain go1.27.4
+
 require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl v0.155.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.155.0
@@ -12,6 +14,7 @@ require (
 	go.opentelemetry.io/collector/processor v1.61.0
 	go.opentelemetry.io/collector/processor/processortest v0.155.0
 	go.opentelemetry.io/collector/processor/xprocessor v0.155.0
+	golang.org/x/term v0.47.0
 )
 
 require (

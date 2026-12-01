@@ -143,7 +143,7 @@ case_emit() {
   IFS=$'\t' read -r l0 t0 m0 <<<"$before"
 
   if ! "$PY" -m oteru_emitter.cli replay "$capture" \
-      --transport http --endpoint "$OTLP" --max-gap 0.2 --emit "$emit" >/dev/null 2>&1; then
+      --transport "$transport" --max-gap 0.2 --emit "$emit" >/dev/null 2>&1; then
     fail "$desc: emitter exited non-zero"
     return
   fi

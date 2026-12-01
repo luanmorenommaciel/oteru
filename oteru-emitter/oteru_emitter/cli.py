@@ -14,10 +14,6 @@ Examples:
 ``forge`` subcommand: builds a traces capture from a hand-written spec, for
 ``replay`` to send (data bootstrap, #43):
     oteru-emitter forge samples/manual-trace.spec.json -o run.json
-
-``check`` subcommand: does a capture meet the Minimum Integration Surface
-(docs/integration-surface.md, #22)?
-    oteru-emitter check capture.json --strict
 """
 
 from __future__ import annotations
@@ -63,6 +59,24 @@ def resolve_auto_profiles(
     scopes = frozenset(s for p in profiles for s in p.known_scopes)
     unknown = [name for name, p in detected.items() if p is None]
     return rotate, scopes, unknown
+
+
+def _service_of(resource_attributes: list[dict]) -> str | None:
+    for attr in resource_attributes:
+        if attr.get("key") == "service.name":
+            return (attr.get("value") or {}).get("stringValue")
+    return None
+
+
+def _rotate_keys_for_resource(resource_attributes: list[dict]) -> tuple[str, ...]:
+    """--profile auto: the rotate keys of the profile claiming this resource."""
+    profile = profile_for_service(_service_of(resource_attributes) or "")
+    return profile.rotate_id_keys if profile else ()
+
+
+def _profiles_in(batches: list[Batch]):
+    names = {n for b in batches for n in iter_service_names(b)}
+    return {p.name: p for n in names if (p := profile_for_service(n))}.values()
 
 
 def _event_names(batch: Batch) -> list[str]:
@@ -216,15 +230,22 @@ def cmd_replay(args) -> int:
         batches = batches[: args.limit]
 
     if args.no_restamp:
-        rotate_keys = ()
+        rotate_keys, keys_for, aliases = (), None, {}
+    elif profile is None:
+        # auto: each resource rotates only its own tool's keys (an unclaimed
+        # resource rotates none); aliases of every claimed tool apply.
+        rotate_keys, keys_for = auto_rotate, _rotate_keys_for_resource
+        aliases = {k: v for p in _profiles_in(batches) for k, v in p.alias_map.items()}
     else:
-        rotate_keys = auto_rotate if profile is None else profile.rotate_id_keys
+        rotate_keys, keys_for, aliases = profile.rotate_id_keys, None, profile.alias_map
     offset_ns = restamp(
         batches,
         shift_time=not args.no_restamp,
         rotate_keys=rotate_keys,
         rotate_trace_ids=not args.no_restamp,
         seed=args.seed,
+        rotate_keys_for=keys_for,
+        id_aliases=aliases,
     )
 
     print(f"oteru-emitter {__version__} — replay")
@@ -314,33 +335,6 @@ def cmd_forge(args) -> int:
     return 0
 
 
-def cmd_check(args) -> int:
-    from .surface import check_payloads
-
-    try:
-        batches = load_batches(args.file)
-    except OSError as exc:
-        print(f"error: could not read '{args.file}': {exc}", file=sys.stderr)
-        return 1
-    report = check_payloads([b.payload for b in batches])
-
-    for finding in report.findings:
-        print(f"  {finding.level:<7} {finding.span}: {finding.attribute} — {finding.message}")
-    print(
-        f"  {report.on_surface} span(s) on the surface, {report.outside} outside; "
-        f"{len(report.errors)} error(s), {len(report.warnings)} warning(s)"
-    )
-    if report.on_surface == 0:
-        print(
-            "  no span on the integration surface (needs gen_ai.operation.name or "
-            "mcp.method.name) — see docs/integration-surface.md"
-        )
-        return 1
-    if report.errors or (args.strict and report.warnings):
-        return 1
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oteru-emitter",
@@ -425,14 +419,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     f.add_argument("--seed", type=int, default=None, help="seed for trace/span IDs (reproducible)")
     f.set_defaults(func=cmd_forge)
-
-    c = sub.add_parser(
-        "check",
-        help="checks a capture's spans against the Minimum Integration Surface (#22)",
-    )
-    c.add_argument("file", help="capture file (one OTLP/JSON batch per line)")
-    c.add_argument("--strict", action="store_true", help="fail on warnings too")
-    c.set_defaults(func=cmd_check)
     return parser
 
 

@@ -28,12 +28,21 @@ emitter / Claude Code / POD-1   ──OTLP──► privacy policy ──►  de
 ## Prerequisites
 
 - **Docker** running.
+- A stable `OTERU_PII_HMAC_KEY` in the environment or in gitignored `.env`.
+  Generate it once with `python -c 'import secrets;print(secrets.token_hex(32))'`
+  and keep it for every restart. Missing or invalid keys make the Collector
+  refuse startup.
+- Encryption is opt-in. To use policy v3, keep an installation keyring in a
+  protected host file and activate the `docker-compose.encrypt.yml` override;
+  see the [privacy runbook](../docs/privacy.md). The regular Compose stack
+  continues to use the committed hash policy and does not mount an encryption
+  key.
 
 ## Commands
 
 ```bash
-docker compose up                       # foreground (telemetry prints here)
-docker compose up -d                    # background
+docker compose up --build               # build OCB distribution; foreground
+docker compose up -d --build            # build and run in background
 docker compose logs -f oteru-collector  # follow the output
 docker compose down                     # stop
 ```
@@ -42,12 +51,13 @@ From the monorepo root, `make up` / `make down` / `make demo` (start + send 5
 emitter batches + show the logs) do the same via the Makefile.
 
 For policy changes on a running installation, use the profile-aware activation
-command from [the privacy runbook](../docs/privacy.md). It stops ingestion before
-compilation and leaves it stopped if validation fails. For other Collector config
-changes, recreate the stack:
+command from [the privacy runbook](../docs/privacy.md). It builds the custom
+distribution first, then stops ingestion before compilation; a policy or startup
+failure after stop leaves the Collector stopped. For other Collector config
+changes, rebuild and recreate the stack:
 
 ```bash
-docker compose up -d --force-recreate
+docker compose up -d --build --force-recreate
 ```
 
 ## Local ClickStack (HyperDX all-in-one)
@@ -62,6 +72,14 @@ make up-clickstack-local  # collector + ClickStack (collector forwards internall
 
 Direct ingest bypasses the Collector privacy policy. Use `up-clickstack-local`
 for telemetry that requires its masking and dropping rules.
+
+## Optional reversible encryption
+
+Policy v3 can encrypt the six cataloged identity fields in log and trace
+attributes with AES-256-GCM. It does not encrypt prompts, tool I/O or log bodies.
+Metrics with an encrypted identity dimension are rejected to preserve series
+aggregation. Enable it only after reviewing the key custody and local decrypt
+audit limitations in the [privacy runbook](../docs/privacy.md).
 
 ## Forwarding to ClickStack (optional)
 

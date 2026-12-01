@@ -1,11 +1,15 @@
 # Secrets / local environment — never commit credentials.
 .env
+oteru-decrypt-audit*.jsonl
+__pycache__/
+*.py[cod]
 
 # Local scratch — screenshots, generated PDFs, one-off scripts. These are not
 # shared artifacts: if something here is worth keeping, give it a real home
 # under docs/ instead of letting it sit in everyone's `git status`.
 tmp/
 output/
+__pycache__/
 .tmp_palestra/
 /*.png
 
@@ -44,3 +48,5 @@ ch.log
 
 # Local Python execution artifacts.
 __pycache__/
+# Python bytecode
+*.pyc
