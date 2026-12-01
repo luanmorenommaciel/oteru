@@ -23,6 +23,7 @@ FROM (
       day_utc,
       SUM(cost_usd_micros) AS total_cost_micros
     FROM {{ ref('fct_cost_actor_daily') }}
+    WHERE day_utc >= today() - INTERVAL {{ var('actor_cost_ttl_days') }} DAY
     GROUP BY day_utc
   ),
 
@@ -31,6 +32,7 @@ FROM (
       day_utc,
       SUM(cost_usd_micros) AS total_cost_micros
     FROM {{ ref('fct_cost_daily') }}
+    WHERE day_utc >= today() - INTERVAL {{ var('actor_cost_ttl_days') }} DAY
     GROUP BY day_utc
   )
 
