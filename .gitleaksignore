@@ -1,5 +1,6 @@
 # gitleaks fingerprints (commit:file:rule:line). Each entry must match a
 # finding in this branch history and carry a one-line justification.
+# (Trigger OCB workflow re-run after transient network error)
 # Public Go module-content h1 checksums (verified equal to sum.golang.org
 # lookup records for aws-sdk-go-v2/credentials v1.19.24,
 # collector/config/configauth v1.61.0, collector/extension/extensionauth
