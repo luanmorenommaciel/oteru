@@ -34,3 +34,4 @@ models:
 seeds:
   oteru_dbt:
     +quote_columns: false
+
