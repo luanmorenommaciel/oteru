@@ -4,6 +4,7 @@
     engine='MergeTree()',
     order_by='(event_ts, dedup_key)',
     unique_key='dedup_key',
+    post_hook="ALTER TABLE {{ this }} MODIFY TTL toDate(event_ts) + INTERVAL {{ var('actor_cost_ttl_days') }} DAY",
     settings={
       'allow_nullable_key': 1
     }
